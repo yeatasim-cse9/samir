@@ -1,6 +1,6 @@
-# Interactive Educational Blog & HTML Simulation Platform
+# Pangea Atlas — Interactive Earth & Science Labs
 
-A scalable, 100% card-free learning platform built with **Next.js (App Router)**, **TypeScript (strict mode)**, **Tailwind CSS**, **Zod**, **Firebase Auth & Cloud Firestore (Spark free tier)**, and an abstracted **Object Storage adapter** (`StorageProvider` using **Supabase Storage** in Phase 1, ready to swap to **Cloudflare R2**).
+A scalable, 100% card-free interactive educational blog & HTML simulation platform built with **Next.js (App Router)**, **TypeScript (strict mode)**, **Tailwind CSS**, **Zod**, **Firebase Auth & Cloud Firestore (Spark free tier)**, and an abstracted **Object Storage adapter** (`StorageProvider` using **Supabase Storage** in Phase 1, ready to swap to **Cloudflare R2**).
 
 Students read structured courses and technical blog lessons (Markdown/GFM + KaTeX math + bilingual Bengali/English typography) and launch interactive standalone `.html` / Three.js labs inside a double-isolated sandboxed `<iframe>` runner.
 

@@ -1,26 +1,137 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --bg-canvas: #FAF9F6;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3F2EC;
+  --border-hairline: #E6E4DD;
+  --border-strong: #CFCBC0;
+  --ink-primary: #111318;
+  --ink-secondary: #4B525E;
+  --ink-muted: #6B7280;
+  --accent-primary: #1D4ED8;
+  --accent-primary-hover: #1E40AF;
+  --accent-primary-ink: #FFFFFF;
+  --status-emerald: #0F766E;
+  --status-amber: #B45309;
+  --status-crimson: #BE123C;
+  --cinema-bg: #0B0F17;
+  --cinema-border: #1E2636;
+  --skeleton-base: #ECEAE2;
+  --skeleton-shine: #F6F5F0;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #0C0F14;
+  --bg-surface: #141922;
+  --bg-subtle: #1A212E;
+  --border-hairline: #263042;
+  --border-strong: #3B4963;
+  --ink-primary: #F3F5F8;
+  --ink-secondary: #C2CAD6;
+  --ink-muted: #8E99AB;
+  --accent-primary: #60A5FA;
+  --accent-primary-hover: #93C5FD;
+  --accent-primary-ink: #0B0F17;
+  --status-emerald: #34D399;
+  --status-amber: #FBBF24;
+  --status-crimson: #FB7185;
+  --cinema-bg: #0B0F17;
+  --cinema-border: #1E2636;
+  --skeleton-base: #1A212E;
+  --skeleton-shine: #242E40;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--ink-primary);
+  --font-display: var(--font-newsreader), var(--font-hind-siliguri), Georgia, serif;
+  --font-sans: var(--font-plus-jakarta), var(--font-hind-siliguri), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-plus-jakarta), var(--font-hind-siliguri), system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+.font-display {
+  font-family: var(--font-newsreader), var(--font-hind-siliguri), Georgia, serif;
+}
+
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* KaTeX responsiveness & WCAG legibility across Light/Dark themes */
+.katex,
+.katex-display {
+  color: var(--ink-primary);
+}
+
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.5rem 0;
+  margin: 1.25rem 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Theme-aware shimmer skeleton animation */
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: var(--skeleton-base);
+  background-image: linear-gradient(
+    90deg,
+    var(--skeleton-base) 0%,
+    var(--skeleton-shine) 45%,
+    var(--skeleton-base) 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+
+.skeleton-shimmer-cinema {
+  background-color: #131a26;
+  background-image: linear-gradient(
+    90deg,
+    #131a26 0%,
+    #1e283a 45%,
+    #131a26 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer,
+  .skeleton-shimmer-cinema {
+    animation: none;
+    background-image: none;
+  }
 }

@@ -1,10 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowRight, Box, Check, FileText } from "lucide-react";
 import { getServerSession } from "@/lib/auth/session";
 import { getPublishedCourseBySlug } from "@/lib/db/student-queries";
+import { Badge, CourseSyllabusSkeleton, EmptyState } from "@/components/ui";
 
-async function CourseSyllabusContent({ courseSlug }: { courseSlug: string }) {
+async function CourseSyllabusContent({
+  paramsPromise,
+}: {
+  paramsPromise: Promise<{ courseSlug: string }>;
+}) {
+  const { courseSlug } = await paramsPromise;
   const session = await getServerSession();
   if (!session) {
     redirect("/login");
@@ -23,107 +30,119 @@ async function CourseSyllabusContent({ courseSlug }: { courseSlug: string }) {
 
   return (
     <div className="space-y-8">
-      <nav className="text-xs font-medium text-zinc-500">
+      <nav className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
         <Link
           href="/dashboard"
-          className="hover:text-zinc-900 dark:hover:text-zinc-200"
+          className="inline-flex min-h-[44px] items-center transition-colors hover:text-[var(--ink-primary)] sm:min-h-0"
         >
           Dashboard
-        </Link>{" "}
-        / <span className="text-zinc-900 dark:text-zinc-100">{course.title}</span>
+        </Link>
+        <span>/</span>
+        <span className="truncate text-[var(--ink-primary)]">{course.title}</span>
       </nav>
 
-      <section className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-2">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {course.title}
-            </h1>
-            {course.description && (
-              <p className="text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-400">
-                {course.description}
-              </p>
-            )}
-          </div>
+      {/* Left-aligned Editorial Course Header + Progress Readout */}
+      <section className="flex flex-col justify-between gap-6 border-b border-[var(--border-hairline)] pb-8 lg:flex-row lg:items-end">
+        <div className="max-w-2xl space-y-2.5">
+          <h1 className="font-display text-3xl font-medium leading-[1.25] tracking-[-0.02em] text-[var(--ink-primary)] sm:text-4xl">
+            {course.title}
+          </h1>
+          {course.description && (
+            <p className="text-base leading-relaxed text-[var(--ink-secondary)]">
+              {course.description}
+            </p>
+          )}
+        </div>
 
-          <div className="w-full shrink-0 space-y-2 lg:w-64">
-            <div className="flex items-center justify-between text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              <span>
-                {completedCount} of {topics.length} completed
-              </span>
-              <span>{percent}%</span>
-            </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-              <div
-                className="h-full rounded-full bg-emerald-600 transition-all"
-                style={{ width: `${percent}%` }}
-              />
-            </div>
+        <div className="w-full shrink-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 lg:w-64">
+          <div className="flex items-center justify-between font-mono text-[11px] text-[var(--ink-secondary)]">
+            <span className="tabular-nums">
+              {completedCount}/{topics.length} TOPICS
+            </span>
+            <span className="font-semibold tabular-nums text-[var(--ink-primary)]">
+              {percent}%
+            </span>
+          </div>
+          <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
+            <div
+              className="h-full bg-[var(--status-emerald)] transition-[width] duration-150"
+              style={{ width: `${percent}%` }}
+            />
           </div>
         </div>
       </section>
 
+      {/* Swiss Numbered Syllabus List */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Course Topics</h2>
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+          CHAPTERS &amp; LABORATORIES
+        </p>
 
         {topics.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900">
-            No published topics in this course yet.
-          </div>
+          <EmptyState
+            icon={<FileText className="h-5 w-5" strokeWidth={1.6} />}
+            title="No published topics yet"
+            description="Chapters for this course are currently in draft."
+          />
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
             {topics.map((topic, index) => {
               const isCompleted = completedSet.has(topic.id);
               const hasSim =
-                topic.simulation.enabled && Boolean(topic.simulation.storagePath);
+                topic.simulation.enabled &&
+                Boolean(topic.simulation.storagePath);
+              const topicNumber = String(index + 1).padStart(2, "0");
 
               return (
                 <Link
                   key={topic.id}
                   href={`/courses/${course.slug}/${topic.slug}`}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 transition hover:border-indigo-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-700"
+                  className="group flex items-center justify-between gap-4 px-5 py-4 transition-colors duration-150 hover:bg-[var(--bg-subtle)] sm:px-6 sm:py-5"
                 >
-                  <div className="flex min-w-0 items-start gap-4">
-                    <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                        isCompleted
-                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
-                          : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                      }`}
-                    >
-                      {isCompleted ? "\u2713" : index + 1}
+                  <div className="flex min-w-0 items-start gap-4 sm:items-center">
+                    <span className="w-7 shrink-0 font-mono text-xs font-medium tabular-nums text-[var(--ink-muted)]">
+                      {topicNumber}
                     </span>
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold">
+                        <h3 className="text-base font-semibold tracking-tight text-[var(--ink-primary)] group-hover:text-[var(--accent-primary)]">
                           {topic.title}
                         </h3>
                         {hasSim && (
-                          <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300">
-                            Interactive Simulation
-                          </span>
-                        )}
-                        {isCompleted && (
-                          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            Completed
-                          </span>
+                          <Badge tone="cinema" className="font-mono text-[10px]">
+                            <Box className="h-3 w-3" strokeWidth={1.6} />
+                            3D LAB
+                          </Badge>
                         )}
                       </div>
                       {topic.summary && (
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                        <p className="line-clamp-1 text-sm text-[var(--ink-secondary)]">
                           {topic.summary}
                         </p>
                       )}
-                      <p className="text-xs text-zinc-500">
-                        {topic.readingTimeMin} min read
-                      </p>
                     </div>
                   </div>
 
-                  <span className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
-                    Read Lesson &rarr;
-                  </span>
+                  <div className="flex shrink-0 items-center gap-4">
+                    <span className="hidden font-mono text-[11px] tabular-nums text-[var(--ink-muted)] sm:inline">
+                      {topic.readingTimeMin} MIN
+                    </span>
+
+                    {isCompleted ? (
+                      <span
+                        title="Completed"
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F766E]/12 text-[#0F766E] dark:bg-emerald-500/15 dark:text-emerald-300"
+                      >
+                        <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                      </span>
+                    ) : (
+                      <ArrowRight
+                        className="h-4 w-4 text-[var(--ink-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--ink-primary)]"
+                        strokeWidth={1.6}
+                      />
+                    )}
+                  </div>
                 </Link>
               );
             })}
@@ -134,20 +153,12 @@ async function CourseSyllabusContent({ courseSlug }: { courseSlug: string }) {
   );
 }
 
-export default async function CourseSyllabusPage(props: {
+export default function CourseSyllabusPage(props: {
   params: Promise<{ courseSlug: string }>;
 }) {
-  const { courseSlug } = await props.params;
-
   return (
-    <Suspense
-      fallback={
-        <div className="py-12 text-center text-sm text-zinc-500">
-          Loading course syllabus...
-        </div>
-      }
-    >
-      <CourseSyllabusContent courseSlug={courseSlug} />
+    <Suspense fallback={<CourseSyllabusSkeleton />}>
+      <CourseSyllabusContent paramsPromise={props.params} />
     </Suspense>
   );
 }

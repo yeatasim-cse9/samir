@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { getServerSession, getUserProfileByUid } from "@/lib/auth/session";
 import { listPublishedCoursesWithProgress } from "@/lib/db/student-queries";
+import { EmptyState, StudentDashboardSkeleton } from "@/components/ui";
 
 async function StudentDashboardContent() {
   const session = await getServerSession();
@@ -16,99 +18,151 @@ async function StudentDashboardContent() {
   }
 
   const courses = await listPublishedCoursesWithProgress(session.uid);
+  const totalPublishedTopics = courses.reduce(
+    (sum, item) => sum + item.publishedTopicCount,
+    0,
+  );
+  const totalCompletedTopics = courses.reduce(
+    (sum, item) => sum + item.completedCount,
+    0,
+  );
+  const overallPercent =
+    totalPublishedTopics > 0
+      ? Math.round((totalCompletedTopics / totalPublishedTopics) * 100)
+      : 0;
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-        <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-          Student Dashboard
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-          Welcome back, {profile.displayName}
-        </h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Signed in as <span className="font-mono">@{profile.username}</span>. Choose a course below to read lessons and launch interactive simulations.
-        </p>
+    <div className="space-y-10">
+      {/* Editorial Masthead */}
+      <section className="flex flex-col justify-between gap-6 border-b border-[var(--border-hairline)] pb-8 lg:flex-row lg:items-end">
+        <div className="space-y-2">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+            STUDENT WORKSPACE &middot; @{profile.username}
+          </p>
+          <h1 className="font-display text-3xl font-medium leading-[1.25] tracking-[-0.02em] text-[var(--ink-primary)] sm:text-4xl">
+            Welcome back, {profile.displayName}
+          </h1>
+          <p className="max-w-xl text-sm leading-relaxed text-[var(--ink-secondary)]">
+            Select a course below to continue reading or enter its interactive
+            3D laboratory.
+          </p>
+        </div>
+
+        {/* Compact Monospace Summary Strip */}
+        <div className="grid grid-cols-3 divide-x divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <div className="min-w-0 px-3 py-3 sm:px-5">
+            <p className="truncate font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+              COURSES
+            </p>
+            <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[var(--ink-primary)]">
+              {courses.length}
+            </p>
+          </div>
+          <div className="min-w-0 px-3 py-3 sm:px-5">
+            <p className="truncate font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+              COMPLETED
+            </p>
+            <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[var(--ink-primary)]">
+              {totalCompletedTopics}/{totalPublishedTopics}
+            </p>
+          </div>
+          <div className="min-w-0 px-3 py-3 sm:px-5">
+            <p className="truncate font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+              PROGRESS
+            </p>
+            <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[var(--accent-primary)]">
+              {overallPercent}%
+            </p>
+          </div>
+        </div>
       </section>
 
       {courses.length === 0 ? (
-        <section className="rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
-          <h2 className="text-lg font-semibold">No published courses yet</h2>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Courses are currently being prepared. Check back soon!
-          </p>
-        </section>
+        <EmptyState
+          icon={<BookOpen className="h-5 w-5" strokeWidth={1.6} />}
+          title="No published courses yet"
+          description="Your curriculum is currently being authored. Check back shortly for published lessons and simulations."
+        />
       ) : (
         <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map(
-            ({ course, publishedTopicCount, completedCount, lastTopicId }) => {
+            (
+              { course, publishedTopicCount, completedCount, lastTopicId },
+              index,
+            ) => {
               const percent =
                 publishedTopicCount > 0
                   ? Math.round((completedCount / publishedTopicCount) * 100)
                   : 0;
               const hasProgress = completedCount > 0 || Boolean(lastTopicId);
+              const courseNumber = String(index + 1).padStart(2, "0");
 
               return (
-                <article
+                <Link
                   key={course.id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
+                  href={`/courses/${course.slug}`}
+                  className="group flex flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-[var(--ink-primary)]"
                 >
-                  {course.thumbnailUrl ? (
+                  {course.thumbnailUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={course.thumbnailUrl}
                       alt={course.title}
-                      className="h-44 w-full border-b border-zinc-200 object-cover dark:border-zinc-800"
+                      className="h-44 w-full border-b border-[var(--border-hairline)] object-cover"
                     />
-                  ) : (
-                    <div className="flex h-36 items-center justify-center border-b border-zinc-200 bg-gradient-to-br from-indigo-500/10 via-sky-500/10 to-emerald-500/10 px-6 text-center dark:border-zinc-800">
-                      <span className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">
-                        {course.title}
-                      </span>
-                    </div>
                   )}
 
-                  <div className="flex flex-1 flex-col justify-between p-5">
+                  <div className="flex flex-1 flex-col justify-between p-6">
                     <div>
-                      <h2 className="text-lg font-bold tracking-tight">
+                      <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                        <span>COURSE {courseNumber}</span>
+                        <span className="tabular-nums">
+                          {publishedTopicCount} TOPIC
+                          {publishedTopicCount === 1 ? "" : "S"}
+                        </span>
+                      </div>
+
+                      <h2 className="mt-3 font-display text-2xl font-medium leading-[1.25] tracking-tight text-[var(--ink-primary)]">
                         {course.title}
                       </h2>
-                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
                         {course.description ||
-                          "Interactive lessons and simulation labs."}
+                          "Structured readings paired with interactive 3D simulation laboratories."}
                       </p>
                     </div>
 
-                    <div className="mt-6 space-y-4">
+                    <div className="mt-7 space-y-4">
+                      {/* Razor-thin 3px progress track */}
                       <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                          <span>
-                            {completedCount} / {publishedTopicCount} topic
-                            {publishedTopicCount === 1 ? "" : "s"}
+                        <div className="flex items-center justify-between font-mono text-[11px] text-[var(--ink-secondary)]">
+                          <span className="tabular-nums">
+                            {completedCount}/{publishedTopicCount} completed
                           </span>
-                          <span className="font-semibold text-zinc-700 dark:text-zinc-200">
+                          <span className="font-semibold tabular-nums text-[var(--ink-primary)]">
                             {percent}%
                           </span>
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                        <div className="h-[3px] w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
                           <div
-                            className="h-full rounded-full bg-indigo-600 transition-all"
+                            className="h-full bg-[var(--accent-primary)] transition-[width] duration-150"
                             style={{ width: `${percent}%` }}
                           />
                         </div>
                       </div>
 
-                      <Link
-                        href={`/courses/${course.slug}`}
-                        className="block w-full rounded-xl bg-zinc-900 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-                      >
-                        {hasProgress
-                          ? "Continue Learning \u2192"
-                          : "Start Course \u2192"}
-                      </Link>
+                      <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 text-xs font-semibold text-[var(--ink-primary)]">
+                        <span>
+                          {hasProgress ? "Continue" : "Start Course"}
+                        </span>
+                        <ArrowRight
+                          className="h-4 w-4 text-[var(--ink-secondary)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--ink-primary)]"
+                          strokeWidth={1.6}
+                        />
+                      </div>
                     </div>
                   </div>
-                </article>
+                </Link>
               );
             },
           )}
@@ -120,13 +174,7 @@ async function StudentDashboardContent() {
 
 export default function StudentDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="py-12 text-center text-sm text-zinc-500">
-          Loading courses...
-        </div>
-      }
-    >
+    <Suspense fallback={<StudentDashboardSkeleton />}>
       <StudentDashboardContent />
     </Suspense>
   );

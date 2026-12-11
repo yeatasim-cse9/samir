@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import {
   getAdminAuth,
@@ -54,6 +55,7 @@ export async function getServerSession(): Promise<SessionUser | null> {
   }
 
   try {
+    await connection();
     const decoded = await getAdminAuth().verifySessionCookie(sessionCookie, true);
     return toSessionUser(decoded);
   } catch {

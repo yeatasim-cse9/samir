@@ -7,7 +7,7 @@
 
 ## 1. System Overview & Locked Stack
 
-We are building a scalable, **100% card-free Interactive Educational Blog & HTML Simulation Platform**:
+We are building **Pangea Atlas**, a scalable, **100% card-free Interactive Earth & Science Labs (Educational Blog & HTML Simulation Platform)**:
 
 - **Framework:** Next.js (App Router) + TypeScript (`strict: true`) + Tailwind CSS + Zod (runtime validation)
 - **Authentication:** Firebase Authentication (Spark free tier) — **Google Sign-In + Email/Password ONLY**

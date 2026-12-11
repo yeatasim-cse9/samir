@@ -1,30 +1,65 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Hind_Siliguri,
+  JetBrains_Mono,
+  Newsreader,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { TopRouteLoader } from "@/components/ui";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-plus-jakarta",
   subsets: ["latin"],
+  display: "swap",
 });
+
+const hindSiliguri = Hind_Siliguri({
+  variable: "--font-hind-siliguri",
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
 
 export const metadata: Metadata = {
-  title: "Interactive Educational Blog & Simulation Platform",
-  description: "Interactive courses, technical lessons, and sandboxed HTML simulations.",
+  title: {
+    template: "%s | Pangea Atlas",
+    default: "Pangea Atlas — Interactive Earth & Science Labs",
+  },
+  description:
+    "Pangea Atlas — Editorial Earth & STEM readings with KaTeX typography and isolated interactive HTML5 & Three.js laboratories.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${newsreader.variable} ${plusJakartaSans.variable} ${hindSiliguri.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <head>
+        <script>{THEME_INIT_SCRIPT}</script>
+      </head>
+      <body className="min-h-full flex flex-col bg-[var(--bg-canvas)] font-sans text-[var(--ink-primary)] selection:bg-[var(--accent-primary)]/20 selection:text-[var(--ink-primary)]">
+        <Suspense fallback={null}>
+          <TopRouteLoader />
+        </Suspense>
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

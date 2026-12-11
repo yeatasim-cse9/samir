@@ -1,11 +1,19 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
 import { serializeCourse, serializeTopic } from "@/lib/db/admin-serializers";
 import { assertSafeStorageSegment } from "@/lib/storage";
 import { CourseTopicsManager } from "@/components/admin/CourseTopicsManager";
+import { AdminListSkeleton } from "@/components/ui";
 
-async function CourseDetailContent({ courseId }: { courseId: string }) {
+async function CourseDetailContent({
+  paramsPromise,
+}: {
+  paramsPromise: Promise<{ courseId: string }>;
+}) {
+  await connection();
+  const { courseId } = await paramsPromise;
   let safeId: string;
   try {
     safeId = assertSafeStorageSegment(courseId, "courseId");
@@ -36,20 +44,12 @@ async function CourseDetailContent({ courseId }: { courseId: string }) {
   return <CourseTopicsManager course={course} initialTopics={topics} />;
 }
 
-export default async function AdminCourseDetailPage(props: {
+export default function AdminCourseDetailPage(props: {
   params: Promise<{ courseId: string }>;
 }) {
-  const { courseId } = await props.params;
-
   return (
-    <Suspense
-      fallback={
-        <div className="py-12 text-center text-sm text-zinc-500">
-          Loading course topics...
-        </div>
-      }
-    >
-      <CourseDetailContent courseId={courseId} />
+    <Suspense fallback={<AdminListSkeleton isDetail />}>
+      <CourseDetailContent paramsPromise={props.params} />
     </Suspense>
   );
 }

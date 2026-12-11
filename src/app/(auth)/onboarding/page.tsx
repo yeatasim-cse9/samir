@@ -1,7 +1,9 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession, getUserProfileByUid } from "@/lib/auth/session";
 import { OnboardingForm } from "@/components/auth/OnboardingForm";
+import { BrandLogo, Skeleton, ThemeToggle } from "@/components/ui";
 
 async function OnboardingGate() {
   const session = await getServerSession();
@@ -24,27 +26,48 @@ async function OnboardingGate() {
 
 export default function OnboardingPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mb-6 space-y-1.5 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Finish setting up your profile
-          </h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Reserve your unique handle to unlock courses and simulations
-          </p>
-        </div>
+    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+      <header className="h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 sm:px-6">
+        <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] items-center sm:min-h-0"
+          >
+            <BrandLogo variant="mark" />
+          </Link>
 
-        <Suspense
-          fallback={
-            <div className="py-6 text-center text-sm text-zinc-500">
-              Checking your session...
-            </div>
-          }
-        >
-          <OnboardingGate />
-        </Suspense>
-      </div>
-    </main>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
+          <div className="mb-6 space-y-2">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+              STEP 01 &middot; IDENTITY
+            </p>
+            <h1 className="font-display text-3xl font-medium leading-[1.25] tracking-tight text-[var(--ink-primary)]">
+              Claim your handle
+            </h1>
+            <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
+              Reserve a unique username to unlock courses, progress sync, and
+              interactive simulations.
+            </p>
+          </div>
+
+          <Suspense
+            fallback={
+              <div className="space-y-4 py-2">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+            }
+          >
+            <OnboardingGate />
+          </Suspense>
+        </div>
+      </main>
+    </div>
   );
 }

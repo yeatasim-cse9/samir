@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerSession, getUserProfileByUid } from "@/lib/auth/session";
 import { getPublishedTopicBySlugs } from "@/lib/db/student-queries";
 import { StudentSimulationView } from "@/components/student/StudentSimulationView";
+import { SimulationStageSkeleton } from "@/components/ui";
 
 async function StudentSimulationGate({
   paramsPromise,
@@ -52,13 +53,7 @@ export default function StudentSimulationPage(props: {
   params: Promise<{ courseSlug: string; topicSlug: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex h-[100dvh] w-full items-center justify-center bg-slate-950 text-sm text-slate-400">
-          Loading sandboxed simulation...
-        </div>
-      }
-    >
+    <Suspense fallback={<SimulationStageSkeleton />}>
       <StudentSimulationGate paramsPromise={props.params} />
     </Suspense>
   );

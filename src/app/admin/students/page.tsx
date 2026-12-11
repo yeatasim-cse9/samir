@@ -1,9 +1,12 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
 import { fetchStudentsPage } from "@/lib/db/admin-serializers";
 import { StudentsTable } from "@/components/admin/StudentsTable";
+import { AdminStudentsSkeleton } from "@/components/ui";
 
 async function AdminStudentsContent() {
+  await connection();
   const initialData = isFirebaseAdminConfigured()
     ? await fetchStudentsPage(getAdminDb(), null)
     : {
@@ -19,13 +22,7 @@ async function AdminStudentsContent() {
 
 export default function AdminStudentsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="py-12 text-center text-sm text-zinc-500">
-          Loading student analytics...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminStudentsSkeleton />}>
       <AdminStudentsContent />
     </Suspense>
   );

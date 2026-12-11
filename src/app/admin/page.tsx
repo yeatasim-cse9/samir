@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
+import { ArrowRight } from "lucide-react";
 import { Timestamp } from "firebase-admin/firestore";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
+import { AdminOverviewSkeleton, buttonClasses } from "@/components/ui";
 
 interface OverviewMetrics {
   totalStudents: number;
@@ -59,69 +62,138 @@ async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
 }
 
 async function AdminOverviewContent() {
+  await connection();
   const metrics = await fetchOverviewMetrics();
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Platform Overview</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Manage interactive courses, Markdown/KaTeX lessons, and HTML5 simulations.
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+            PLATFORM OVERVIEW
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-medium leading-[1.25] tracking-tight text-[var(--ink-primary)]">
+            Studio Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+            Monitor student activity and author interactive courses &amp; 3D
+            laboratories.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2.5">
           <Link
             href="/admin/courses"
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className={buttonClasses("primary", "md")}
           >
             Manage Courses
+            <ArrowRight className="h-4 w-4" strokeWidth={1.6} />
           </Link>
           <Link
             href="/admin/students"
-            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+            className={buttonClasses("secondary", "md")}
           >
-            View Student Analytics
+            Student Analytics
           </Link>
         </div>
-      </div>
+      </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Total Students
+      {/* Stripe-style hairline-divided horizontal KPI grid */}
+      <section className="grid divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+        <div className="p-6">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+            TOTAL STUDENTS
           </p>
-          <p className="mt-2 text-3xl font-bold">{metrics.totalStudents}</p>
+          <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-[var(--ink-primary)]">
+            {metrics.totalStudents}
+          </p>
+          <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
+            Registered accounts
+          </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Active Today
+        <div className="p-6 sm:border-l sm:border-[var(--border-hairline)] lg:border-l-0">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+            ACTIVE TODAY
           </p>
-          <p className="mt-2 text-3xl font-bold text-emerald-600 dark:text-emerald-400">
+          <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-[var(--status-emerald)]">
             {metrics.activeToday}
           </p>
+          <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
+            Signed in since 00:00
+          </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Total Courses
+        <div className="border-t border-[var(--border-hairline)] p-6 lg:border-t-0">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+            COURSES
           </p>
-          <p className="mt-2 text-3xl font-bold">{metrics.totalCourses}</p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-[var(--ink-primary)]">
+            {metrics.totalCourses}
+          </p>
+          <p className="mt-1.5 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
             {metrics.publishedCourses} published
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Simulations Opened
+        <div className="border-t border-[var(--border-hairline)] p-6 sm:border-l lg:border-t-0 lg:border-l-0">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+            SIMULATIONS OPENED
           </p>
-          <p className="mt-2 text-3xl font-bold text-indigo-600 dark:text-indigo-400">
+          <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-[var(--accent-primary)]">
             {metrics.totalSimulationsOpened}
           </p>
+          <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
+            Total lab launches
+          </p>
         </div>
+      </section>
+
+      {/* Clean Quick-Action Workspace Cards */}
+      <section className="grid gap-5 md:grid-cols-2">
+        <Link
+          href="/admin/courses"
+          className="group flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 transition-colors duration-150 hover:border-[var(--ink-primary)]"
+        >
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+              CURRICULUM &amp; LABS
+            </p>
+            <h2 className="mt-1.5 font-display text-xl font-medium leading-[1.25] text-[var(--ink-primary)]">
+              Courses, Lessons &amp; HTML Uploader
+            </h2>
+            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+              Author KaTeX blog posts, upload images, and validate sandboxed 3D
+              labs.
+            </p>
+          </div>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--ink-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--ink-primary)]"
+            strokeWidth={1.6}
+          />
+        </Link>
+
+        <Link
+          href="/admin/students"
+          className="group flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 transition-colors duration-150 hover:border-[var(--ink-primary)]"
+        >
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+              LEARNER TELEMETRY
+            </p>
+            <h2 className="mt-1.5 font-display text-xl font-medium leading-[1.25] text-[var(--ink-primary)]">
+              Students &amp; Login Activity
+            </h2>
+            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+              Inspect student handles, providers, login frequency, and recent
+              sessions.
+            </p>
+          </div>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--ink-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--ink-primary)]"
+            strokeWidth={1.6}
+          />
+        </Link>
       </section>
     </div>
   );
@@ -129,13 +201,7 @@ async function AdminOverviewContent() {
 
 export default function AdminOverviewPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="py-12 text-center text-sm text-zinc-500">
-          Loading platform metrics...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminOverviewSkeleton />}>
       <AdminOverviewContent />
     </Suspense>
   );

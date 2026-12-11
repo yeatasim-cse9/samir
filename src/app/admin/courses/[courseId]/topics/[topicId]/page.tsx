@@ -1,17 +1,19 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
 import { serializeCourse, serializeTopic } from "@/lib/db/admin-serializers";
 import { assertSafeStorageSegment } from "@/lib/storage";
 import { TopicStudio } from "@/components/admin/TopicStudio";
+import { AdminTopicStudioSkeleton } from "@/components/ui";
 
 async function TopicStudioContent({
-  courseId,
-  topicId,
+  paramsPromise,
 }: {
-  courseId: string;
-  topicId: string;
+  paramsPromise: Promise<{ courseId: string; topicId: string }>;
 }) {
+  await connection();
+  const { courseId, topicId } = await paramsPromise;
   let safeCourseId: string;
   let safeTopicId: string;
   try {
@@ -53,20 +55,12 @@ async function TopicStudioContent({
   );
 }
 
-export default async function AdminTopicStudioPage(props: {
+export default function AdminTopicStudioPage(props: {
   params: Promise<{ courseId: string; topicId: string }>;
 }) {
-  const { courseId, topicId } = await props.params;
-
   return (
-    <Suspense
-      fallback={
-        <div className="py-12 text-center text-sm text-zinc-500">
-          Loading topic studio...
-        </div>
-      }
-    >
-      <TopicStudioContent courseId={courseId} topicId={topicId} />
+    <Suspense fallback={<AdminTopicStudioSkeleton />}>
+      <TopicStudioContent paramsPromise={props.params} />
     </Suspense>
   );
 }

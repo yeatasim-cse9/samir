@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { SerializedStudent, StudentsPageData } from "@/lib/db/types";
+import { Badge, Button, Input, Skeleton } from "@/components/ui";
 
 interface StudentsTableProps {
   initialData: StudentsPageData;
@@ -83,28 +85,35 @@ export function StudentsTable({ initialData }: StudentsTableProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          Students &amp; Analytics
-        </h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Aggregate student counts via Firestore getCountFromServer() and paginated activity logs.
+      <header className="border-b border-[var(--border-hairline)] pb-6">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+          LEARNER ANALYTICS
         </p>
-      </div>
+        <h1 className="mt-1 font-display text-3xl font-medium leading-[1.25] tracking-tight text-[var(--ink-primary)]">
+          Students &amp; Activity
+        </h1>
+        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+          Live count telemetry via Firestore getCountFromServer() and
+          cursor-paginated login history.
+        </p>
+      </header>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Total Registered Users
+      {/* Hairline-divided 2-cell KPI strip */}
+      <div className="grid divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <div className="p-5">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+            TOTAL REGISTERED USERS
           </p>
-          <p className="mt-2 text-3xl font-bold">{totalStudents}</p>
+          <p className="mt-2 font-mono text-3xl font-semibold tabular-nums text-[var(--ink-primary)]">
+            {totalStudents}
+          </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Active Today
+        <div className="p-5">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+            ACTIVE TODAY
           </p>
-          <p className="mt-2 text-3xl font-bold text-emerald-600 dark:text-emerald-400">
+          <p className="mt-2 font-mono text-3xl font-semibold tabular-nums text-[var(--status-emerald)]">
             {activeToday}
           </p>
         </div>
@@ -113,27 +122,33 @@ export function StudentsTable({ initialData }: StudentsTableProps) {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+          className="rounded-lg border border-[#BE123C]/25 bg-[#BE123C]/8 px-4 py-3 text-sm text-[#BE123C] dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300"
         >
           {error}
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Filter current page by username, name, or email..."
-          className="w-full max-w-sm rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950"
-        />
+        <div className="relative w-full max-w-sm">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+            strokeWidth={1.6}
+          />
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter page by username, name, or email..."
+            className="pl-10"
+          />
+        </div>
 
         <select
           value={providerFilter}
           onChange={(e) =>
             setProviderFilter(e.target.value as "all" | "google" | "password")
           }
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none dark:border-zinc-700 dark:bg-zinc-950"
+          className="h-11 min-h-[44px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 text-base text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none sm:w-auto sm:text-sm"
         >
           <option value="all">All Providers</option>
           <option value="google">Google</option>
@@ -141,79 +156,243 @@ export function StudentsTable({ initialData }: StudentsTableProps) {
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
-          <thead className="bg-zinc-50 dark:bg-zinc-950/60">
+      {/* Mobile stacked cards (< md) */}
+      <div className="space-y-3 md:hidden">
+        {loading ? (
+          [0, 1, 2].map((card) => (
+            <div
+              key={card}
+              className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-9 w-9 rounded-full" />
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                </div>
+                <Skeleton className="h-5 w-16 rounded-full" />
+              </div>
+              <Skeleton className="h-3.5 w-48" />
+            </div>
+          ))
+        ) : filteredStudents.length === 0 ? (
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-10 text-center text-sm text-[var(--ink-muted)]">
+            No matching students on this page.
+          </div>
+        ) : (
+          filteredStudents.map((student) => {
+            const initial = (
+              student.displayName[0] ||
+              student.username[0] ||
+              "U"
+            ).toUpperCase();
+
+            return (
+              <div
+                key={student.uid}
+                className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-mono text-xs font-semibold text-[var(--ink-primary)]">
+                      {initial}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-[var(--ink-primary)]">
+                        {student.displayName}
+                      </p>
+                      <p className="truncate font-mono text-xs text-[var(--ink-muted)]">
+                        @{student.username}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge
+                    tone={
+                      student.authProvider === "google" ? "cobalt" : "neutral"
+                    }
+                    className="shrink-0 font-mono text-[10px] uppercase"
+                  >
+                    {student.authProvider}
+                  </Badge>
+                </div>
+
+                <p className="truncate text-xs text-[var(--ink-secondary)]">
+                  {student.email}
+                </p>
+
+                <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-2.5 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                  <span>{student.loginCount} LOGINS</span>
+                  <span>
+                    {student.lastLoginAt
+                      ? new Date(student.lastLoginAt).toLocaleString(
+                          undefined,
+                          {
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          },
+                        )
+                      : "—"}
+                  </span>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop data table (md+) */}
+      <div className="hidden overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] md:block">
+        <table className="min-w-full divide-y divide-[var(--border-hairline)] text-sm">
+          <thead className="bg-[var(--bg-subtle)]">
             <tr>
-              <th className="px-4 py-3 text-left font-semibold">Username</th>
-              <th className="px-4 py-3 text-left font-semibold">Display Name</th>
-              <th className="px-4 py-3 text-left font-semibold">Email</th>
-              <th className="px-4 py-3 text-left font-semibold">Provider</th>
-              <th className="px-4 py-3 text-left font-semibold">Logins</th>
-              <th className="px-4 py-3 text-left font-semibold">Last Login</th>
+              <th className="px-4 py-3 text-left font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                Learner
+              </th>
+              <th className="px-4 py-3 text-left font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                Email
+              </th>
+              <th className="px-4 py-3 text-left font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                Provider
+              </th>
+              <th className="px-4 py-3 text-right font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                Logins
+              </th>
+              <th className="px-4 py-3 text-right font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                Last Login
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <tbody className="divide-y divide-[var(--border-hairline)]">
             {loading ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
-                  Loading students...
-                </td>
-              </tr>
+              [0, 1, 2, 3, 4].map((row) => (
+                <tr key={row}>
+                  <td className="px-4 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="h-8 w-8 rounded-full" />
+                      <div className="space-y-1">
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-3 w-16" />
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <Skeleton className="h-4 w-40" />
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <Skeleton className="ml-auto h-4 w-8" />
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <Skeleton className="ml-auto h-4 w-24" />
+                  </td>
+                </tr>
+              ))
             ) : filteredStudents.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
+                <td
+                  colSpan={5}
+                  className="px-4 py-10 text-center text-sm text-[var(--ink-muted)]"
+                >
                   No matching students on this page.
                 </td>
               </tr>
             ) : (
-              filteredStudents.map((student) => (
-                <tr key={student.uid}>
-                  <td className="px-4 py-3 font-mono text-xs font-medium">
-                    @{student.username}
-                  </td>
-                  <td className="px-4 py-3">{student.displayName}</td>
-                  <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">
-                    {student.email}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium dark:bg-zinc-800">
-                      {student.authProvider}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 font-mono">{student.loginCount}</td>
-                  <td className="px-4 py-3 text-xs text-zinc-500">
-                    {student.lastLoginAt
-                      ? new Date(student.lastLoginAt).toLocaleString()
-                      : "—"}
-                  </td>
-                </tr>
-              ))
+              filteredStudents.map((student) => {
+                const initial = (
+                  student.displayName[0] ||
+                  student.username[0] ||
+                  "U"
+                ).toUpperCase();
+
+                return (
+                  <tr
+                    key={student.uid}
+                    className="transition-colors hover:bg-[var(--bg-subtle)]/55"
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-mono text-xs font-semibold text-[var(--ink-primary)]">
+                          {initial}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-[var(--ink-primary)]">
+                            {student.displayName}
+                          </p>
+                          <p className="truncate font-mono text-[11px] text-[var(--ink-muted)]">
+                            @{student.username}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-[var(--ink-secondary)]">
+                      {student.email}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <Badge
+                        tone={
+                          student.authProvider === "google"
+                            ? "cobalt"
+                            : "neutral"
+                        }
+                        className="font-mono text-[10px] uppercase"
+                      >
+                        {student.authProvider}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-mono tabular-nums text-[var(--ink-primary)]">
+                      {student.loginCount}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                      {student.lastLoginAt
+                        ? new Date(student.lastLoginAt).toLocaleString(
+                            undefined,
+                            {
+                              month: "short",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            },
+                          )
+                        : "—"}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
 
       <div className="flex items-center justify-between">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={loading || cursorHistory.length === 0}
           onClick={handlePrevPage}
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-medium transition hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800"
         >
-          &larr; Previous
-        </button>
-        <span className="text-xs text-zinc-500">
-          Page {cursorHistory.length + 1}
+          <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.6} />
+          <span>Previous</span>
+        </Button>
+
+        <span className="font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+          PAGE {cursorHistory.length + 1}
         </span>
-        <button
-          type="button"
+
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={loading || !hasNextPage}
           onClick={handleNextPage}
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-medium transition hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800"
         >
-          Next &rarr;
-        </button>
+          <span>Next</span>
+          <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.6} />
+        </Button>
       </div>
     </div>
   );

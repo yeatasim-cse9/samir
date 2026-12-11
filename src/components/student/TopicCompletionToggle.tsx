@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, Circle } from "lucide-react";
 
 interface TopicCompletionToggleProps {
   courseId: string;
@@ -58,20 +59,27 @@ export function TopicCompletionToggle({
         type="button"
         disabled={pending}
         onClick={() => void handleToggle()}
-        className={`rounded-xl px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+        className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 text-xs font-medium transition-all duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.985] disabled:opacity-50 sm:min-h-0 sm:h-9 ${
           completed
-            ? "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
-            : "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+            ? "border-[#0F766E]/30 bg-[#0F766E]/10 text-[#0F766E] hover:bg-[#0F766E]/15 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+            : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--ink-primary)]"
         }`}
       >
-        {pending
-          ? "Saving..."
-          : completed
-            ? "\u2713 Completed"
-            : "Mark as Completed"}
+        {completed ? (
+          <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
+        ) : (
+          <Circle className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.6} />
+        )}
+        <span>
+          {pending
+            ? "Saving..."
+            : completed
+              ? "Completed"
+              : "Mark Completed"}
+        </span>
       </button>
       {error && (
-        <span className="text-xs text-red-600 dark:text-red-400">{error}</span>
+        <span className="text-xs text-[var(--status-crimson)]">{error}</span>
       )}
     </div>
   );

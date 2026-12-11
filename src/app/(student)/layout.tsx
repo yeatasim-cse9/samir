@@ -1,8 +1,10 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LayoutGrid } from "lucide-react";
 import { getServerSession, getUserProfileByUid } from "@/lib/auth/session";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { BrandLogo, buttonClasses, PageSkeleton, ThemeToggle } from "@/components/ui";
 
 async function StudentLayoutGate({ children }: { children: ReactNode }) {
   const session = await getServerSession();
@@ -15,45 +17,56 @@ async function StudentLayoutGate({ children }: { children: ReactNode }) {
     redirect("/onboarding");
   }
 
+  const initial = (profile.username[0] ?? "S").toUpperCase();
+
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/90">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-5">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+      <header className="sticky top-0 z-30 h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 backdrop-blur-xs">
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-6">
             <Link
               href="/dashboard"
-              className="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-50"
+              className="flex min-h-[44px] items-center sm:min-h-0"
             >
-              Interactive Science &amp; Lab Blog
+              <BrandLogo variant="mark" />
             </Link>
-            <nav className="hidden items-center gap-4 text-sm sm:flex">
+
+            <nav className="hidden items-center gap-1 sm:flex">
               <Link
                 href="/dashboard"
-                className="font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"
+                className="rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
               >
-                Dashboard
+                Courses
               </Link>
             </nav>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-full bg-zinc-100 px-3 py-1 font-mono text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-              @{profile.username}
-            </span>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <div className="hidden items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-1 pr-3 pl-1.5 sm:inline-flex">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] font-mono text-[10px] font-semibold text-[var(--bg-canvas)]">
+                {initial}
+              </span>
+              <span className="font-mono text-[11px] font-medium text-[var(--ink-primary)]">
+                @{profile.username}
+              </span>
+            </div>
+
+            <ThemeToggle />
+
             {session.isAdmin && (
-              <Link
-                href="/admin"
-                className="rounded-lg bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-              >
-                Admin Panel
+              <Link href="/admin" className={buttonClasses("secondary", "sm")}>
+                <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span className="hidden sm:inline">Admin Studio</span>
+                <span className="sm:hidden">Admin</span>
               </Link>
             )}
+
             <SignOutButton />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         {children}
       </main>
     </div>
@@ -64,8 +77,10 @@ export default function StudentLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-zinc-50 text-sm text-zinc-500 dark:bg-zinc-950">
-          Loading student portal...
+        <div className="min-h-screen bg-[var(--bg-canvas)] px-4 py-8 sm:px-6">
+          <div className="mx-auto max-w-6xl">
+            <PageSkeleton />
+          </div>
         </div>
       }
     >

@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { Button } from "@/components/ui";
 
-export function SignOutButton() {
+export function SignOutButton({ fullWidth = false }: { fullWidth?: boolean }) {
   const router = useRouter();
   const { signOut } = useAuth();
   const [pending, setPending] = useState(false);
@@ -21,13 +23,15 @@ export function SignOutButton() {
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      size="sm"
       onClick={handleSignOut}
       disabled={pending}
-      className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+      className={fullWidth ? "w-full justify-start" : ""}
     >
-      {pending ? "Signing out..." : "Sign out"}
-    </button>
+      <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
+      <span>{pending ? "Signing out..." : "Sign out"}</span>
+    </Button>
   );
 }

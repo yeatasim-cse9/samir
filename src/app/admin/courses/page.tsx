@@ -1,9 +1,12 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
 import { serializeCourse } from "@/lib/db/admin-serializers";
 import { CoursesManager } from "@/components/admin/CoursesManager";
+import { AdminListSkeleton } from "@/components/ui";
 
 async function CoursesPageContent() {
+  await connection();
   if (!isFirebaseAdminConfigured()) {
     return <CoursesManager initialCourses={[]} />;
   }
@@ -19,13 +22,7 @@ async function CoursesPageContent() {
 
 export default function AdminCoursesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="py-12 text-center text-sm text-zinc-500">
-          Loading courses...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminListSkeleton />}>
       <CoursesPageContent />
     </Suspense>
   );
