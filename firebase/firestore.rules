@@ -1,0 +1,361 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following Cloud Firestore structures
+// defined in docs/SCHEMA.md:
+//
+// Collection: users
+// Document ID: {uid} (must match Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable, must equal document ID)
+//   - username: string (required, immutable, 3..24 chars)
+//   - displayName: string (required, 1..80 chars, only client-updatable field)
+//   - email: string (required, immutable, valid email)
+//   - authProvider: string (required, immutable, 'google' | 'password')
+//   - role: string (required, immutable for clients, 'student' | 'admin')
+//   - createdAt: timestamp (required, immutable)
+//   - lastLoginAt: timestamp (required, immutable for clients)
+//   - loginCount: int (required, immutable for clients, >= 1)
+//
+// Collection: usernames
+// Document ID: {username} (lowercase reserved username)
+// Fields:
+//   - uid: string (required, Admin SDK transaction only)
+//   - createdAt: timestamp (required)
+//
+// Collection: courses
+// Document ID: {courseId}
+// Fields:
+//   - title: string (required, 1..160 chars)
+//   - slug: string (required, 2..80 chars, lowercase URL-safe)
+//   - description: string (required, 0..2000 chars)
+//   - thumbnailUrl: string (required, '' or http(s) URL <= 2048 chars)
+//   - order: int (required, >= 0)
+//   - isPublished: bool (required)
+//   - topicCount: int (required, >= 0)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: courses/{courseId}/topics
+// Document ID: {topicId}
+// Fields:
+//   - title: string (required, 1..160 chars)
+//   - slug: string (required, 2..80 chars, lowercase URL-safe)
+//   - order: int (required, >= 0)
+//   - summary: string (required, 0..500 chars)
+//   - readingTimeMin: int (required, >= 1)
+//   - contentMarkdown: string (required, 0..500000 chars, NO raw simulation HTML)
+//   - isPublished: bool (required)
+//   - simulation: map (required, exact keys: enabled, storagePath, publicUrl, version, updatedAt)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: userProgress
+// Document ID: {uid}_{courseId}
+// Fields:
+//   - uid: string (required, immutable, must equal request.auth.uid)
+//   - courseId: string (required, immutable, 1..128 chars)
+//   - completedTopicIds: list (required, <= 500 entries)
+//   - lastTopicId: string (required, 0..128 chars)
+//   - simulationLaunchCount: int (required, >= 0)
+//   - updatedAt: timestamp (required)
+//
+// Collection: analytics
+// Document ID: {docId} (e.g. 'global')
+// Fields:
+//   - totalStudents: int (>= 0, Admin SDK writes only)
+//   - totalSimulationsOpened: int (>= 0, Admin SDK writes only)
+//   - updatedAt: timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidSlug(val) {
+      return isValidString(val, 2, 80) &&
+             val.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+    }
+
+    function isValidOptionalUrl(val) {
+      return val is string &&
+             val.size() <= 2048 &&
+             (val == '' || val.matches('^https?://.*'));
+    }
+
+    function isValidEmail(val) {
+      return isValidString(val, 3, 254) &&
+             val.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Owner updates to users/{uid} are strictly restricted to displayName only.
+    function isValidUserDisplayNameUpdate(uid) {
+      return isOwner(uid) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']) &&
+             isValidString(request.resource.data.displayName, 1, 80) &&
+             areImmutableFieldsUnchanged([
+               'uid',
+               'username',
+               'email',
+               'authProvider',
+               'role',
+               'createdAt',
+               'lastLoginAt',
+               'loginCount'
+             ]);
+    }
+
+    // Admin updates to users/{uid} must still respect allowed fields and types.
+    function isValidAdminUserUpdate() {
+      return hasOnlyAllowedFields([
+               'uid',
+               'username',
+               'displayName',
+               'email',
+               'authProvider',
+               'role',
+               'createdAt',
+               'lastLoginAt',
+               'loginCount'
+             ]) &&
+             (!('uid' in request.resource.data) || (request.resource.data.uid is string && request.resource.data.uid == resource.data.uid)) &&
+             (!('username' in request.resource.data) || isValidString(request.resource.data.username, 3, 24)) &&
+             (!('displayName' in request.resource.data) || isValidString(request.resource.data.displayName, 1, 80)) &&
+             (!('email' in request.resource.data) || isValidEmail(request.resource.data.email)) &&
+             (!('authProvider' in request.resource.data) || request.resource.data.authProvider in ['google', 'password']) &&
+             (!('role' in request.resource.data) || request.resource.data.role in ['student', 'admin']) &&
+             (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp) &&
+             (!('lastLoginAt' in request.resource.data) || request.resource.data.lastLoginAt is timestamp) &&
+             (!('loginCount' in request.resource.data) || (request.resource.data.loginCount is int && request.resource.data.loginCount >= 1));
+    }
+
+    function isValidCourse() {
+      return hasRequiredFields([
+               'title',
+               'slug',
+               'description',
+               'thumbnailUrl',
+               'order',
+               'isPublished',
+               'topicCount',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'title',
+               'slug',
+               'description',
+               'thumbnailUrl',
+               'order',
+               'isPublished',
+               'topicCount',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             isValidString(request.resource.data.title, 1, 160) &&
+             isValidSlug(request.resource.data.slug) &&
+             isValidString(request.resource.data.description, 0, 2000) &&
+             isValidOptionalUrl(request.resource.data.thumbnailUrl) &&
+             request.resource.data.order is int &&
+             request.resource.data.order >= 0 &&
+             request.resource.data.isPublished is bool &&
+             request.resource.data.topicCount is int &&
+             request.resource.data.topicCount >= 0 &&
+             request.resource.data.createdAt is timestamp &&
+             request.resource.data.updatedAt is timestamp;
+    }
+
+    function isValidTopicSimulation(sim) {
+      return sim is map &&
+             sim.keys().hasAll([
+               'enabled',
+               'storagePath',
+               'publicUrl',
+               'version',
+               'updatedAt'
+             ]) &&
+             sim.keys().hasOnly([
+               'enabled',
+               'storagePath',
+               'publicUrl',
+               'version',
+               'updatedAt'
+             ]) &&
+             sim.enabled is bool &&
+             isValidString(sim.storagePath, 0, 512) &&
+             isValidOptionalUrl(sim.publicUrl) &&
+             sim.version is int &&
+             sim.version >= 0 &&
+             (sim.updatedAt == null || sim.updatedAt is timestamp);
+    }
+
+    function isValidTopic() {
+      return hasRequiredFields([
+               'title',
+               'slug',
+               'order',
+               'summary',
+               'readingTimeMin',
+               'contentMarkdown',
+               'isPublished',
+               'simulation',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'title',
+               'slug',
+               'order',
+               'summary',
+               'readingTimeMin',
+               'contentMarkdown',
+               'isPublished',
+               'simulation',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             isValidString(request.resource.data.title, 1, 160) &&
+             isValidSlug(request.resource.data.slug) &&
+             request.resource.data.order is int &&
+             request.resource.data.order >= 0 &&
+             isValidString(request.resource.data.summary, 0, 500) &&
+             request.resource.data.readingTimeMin is int &&
+             request.resource.data.readingTimeMin >= 1 &&
+             isValidString(request.resource.data.contentMarkdown, 0, 500000) &&
+             request.resource.data.isPublished is bool &&
+             isValidTopicSimulation(request.resource.data.simulation) &&
+             request.resource.data.createdAt is timestamp &&
+             request.resource.data.updatedAt is timestamp;
+    }
+
+    function isValidUserProgress(docId) {
+      return hasRequiredFields([
+               'uid',
+               'courseId',
+               'completedTopicIds',
+               'lastTopicId',
+               'simulationLaunchCount',
+               'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'uid',
+               'courseId',
+               'completedTopicIds',
+               'lastTopicId',
+               'simulationLaunchCount',
+               'updatedAt'
+             ]) &&
+             request.resource.data.uid is string &&
+             request.resource.data.uid == request.auth.uid &&
+             isValidString(request.resource.data.courseId, 1, 128) &&
+             docId == request.auth.uid + '_' + request.resource.data.courseId &&
+             request.resource.data.completedTopicIds is list &&
+             request.resource.data.completedTopicIds.size() <= 500 &&
+             isValidString(request.resource.data.lastTopicId, 0, 128) &&
+             request.resource.data.simulationLaunchCount is int &&
+             request.resource.data.simulationLaunchCount >= 0 &&
+             request.resource.data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User profiles: Admin SDK creates/deletes via /api/auth/onboarding.
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, delete: if false;
+      allow update: if (isAdmin() && isValidAdminUserUpdate()) ||
+                       isValidUserDisplayNameUpdate(uid);
+    }
+
+    // 2. Username uniqueness index: Admin SDK transaction only.
+    match /usernames/{username} {
+      allow read, write: if false;
+    }
+
+    // 3. Courses: Auth-gated published reads; Admin-only writes.
+    match /courses/{courseId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.isPublished == true);
+      allow create: if isAdmin() && isValidCourse();
+      allow update: if isAdmin() && isValidCourse() && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+
+      // 4. Topics subcollection: Published topics require published parent course.
+      match /topics/{topicId} {
+        allow read: if isAdmin() ||
+                       (isSignedIn() &&
+                        resource.data.isPublished == true &&
+                        get(/databases/$(database)/documents/courses/$(courseId)).data.isPublished == true);
+        allow create: if isAdmin() && isValidTopic();
+        allow update: if isAdmin() && isValidTopic() && areImmutableFieldsUnchanged(['createdAt']);
+        allow delete: if isAdmin();
+      }
+    }
+
+    // 5. Per-student course progress: Strictly scoped to {uid}_{courseId}.
+    match /userProgress/{docId} {
+      allow get: if isAdmin() || (isSignedIn() && docId.matches('^' + request.auth.uid + '_[^_]+$'));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       docId.matches('^' + request.auth.uid + '_[^_]+$') &&
+                       isValidUserProgress(docId);
+      allow update: if isSignedIn() &&
+                       docId.matches('^' + request.auth.uid + '_[^_]+$') &&
+                       areImmutableFieldsUnchanged(['uid', 'courseId']) &&
+                       isValidUserProgress(docId);
+      allow delete: if isAdmin();
+    }
+
+    // 6. Platform analytics: Admin read-only; server Admin SDK writes only (ADR-009).
+    match /analytics/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Default deny all fallback.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
