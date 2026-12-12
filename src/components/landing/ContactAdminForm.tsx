@@ -148,7 +148,7 @@ export function ContactAdminForm() {
             maxLength={100}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Samir Rahman"
+            placeholder="Your full name"
           />
         </div>
 

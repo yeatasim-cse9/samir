@@ -58,7 +58,7 @@ export async function LiveCurriculumSection() {
             <Link
               key={course.id}
               href={href}
-              className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-[var(--ink-primary)]"
+              className="group flex min-h-[44px] flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)]"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
