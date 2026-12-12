@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const securityHeaders = [
+const baseSecurityHeaders = [
   {
     key: "X-Content-Type-Options",
     value: "nosniff",
@@ -12,10 +12,6 @@ const securityHeaders = [
   {
     key: "X-Frame-Options",
     value: "SAMEORIGIN",
-  },
-  {
-    key: "Cross-Origin-Opener-Policy",
-    value: "same-origin-allow-popups",
   },
   ...(process.env.NODE_ENV === "production"
     ? [
@@ -42,9 +38,20 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Exclude /api/simulations/serve which sets its own strict ADR-012 sandbox CSP
-        source: "/((?!api/simulations/serve).*)",
-        headers: securityHeaders,
+        // Auth popup routes must allow Firebase Auth's cross-origin window.closed checks
+        source: "/(login|register)",
+        headers: [
+          ...baseSecurityHeaders,
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "unsafe-none",
+          },
+        ],
+      },
+      {
+        // Exclude /api/simulations/serve (which sets its own strict ADR-012 sandbox CSP) and /login, /register
+        source: "/((?!api/simulations/serve|login$|register$).*)",
+        headers: baseSecurityHeaders,
       },
     ];
   },

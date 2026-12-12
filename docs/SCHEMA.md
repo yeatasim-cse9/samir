@@ -111,6 +111,23 @@ Singleton aggregate telemetry document for the platform.
 
 ---
 
+### 1.7 `contactMessages/{messageId}`
+Stores audience-to-admin messages submitted via `POST /api/contact`.
+- **Read/Update/Delete access:** Admin only (`request.auth.token.admin == true`).
+- **Create access:** Server/Admin SDK only via `/api/contact` (`create: if false` in client Firestore Security Rules to enforce honeypot and rate limiting).
+
+| Field | Type | Constraints / Notes |
+| --- | --- | --- |
+| `name` | `string` | Sender name (`2..100` chars) |
+| `email` | `string` | Valid sender email (`3..254` chars) |
+| `subject` | `string` | Message subject (`3..160` chars) |
+| `message` | `string` | Plain-text message body (`10..4000` chars) |
+| `status` | `"unread" \| "read" \| "archived"` | Triage status updated by Admin |
+| `uid` | `string \| null` | Optional Firebase Auth UID if signed in, else `null` |
+| `createdAt` | `Timestamp` | Server timestamp |
+
+---
+
 ## 2. Object Storage Key Conventions (`StorageProvider`)
 
 All files are stored in the active `StorageProvider` (Phase 1: **Supabase Storage**, swappable to Cloudflare R2). **NEVER Firebase Cloud Storage.**

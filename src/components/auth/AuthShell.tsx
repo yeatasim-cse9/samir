@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { BrandLogo, ThemeToggle } from "@/components/ui";
 
 interface AuthShellProps {
   title: string;
   subtitle: string;
   children: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
 }
 
 export function GoogleColorIcon() {
@@ -40,8 +42,8 @@ export function AuthShell({
 }: AuthShellProps) {
   return (
     <div className="grid min-h-screen bg-[var(--bg-canvas)] lg:grid-cols-12">
-      {/* Left Form Pane */}
-      <main className="flex flex-col justify-between bg-[var(--bg-surface)] px-6 py-8 sm:px-12 lg:col-span-6 lg:border-r lg:border-[var(--border-hairline)]">
+      {/* Left Form Surface */}
+      <main className="flex flex-col justify-between bg-[var(--bg-surface)] px-4 py-6 sm:px-10 sm:py-8 lg:col-span-6 lg:border-r lg:border-[var(--border-hairline)]">
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/"
@@ -53,9 +55,9 @@ export function AuthShell({
           <ThemeToggle />
         </div>
 
-        <div className="mx-auto my-12 w-full max-w-sm">
+        <div className="auth-enter mx-auto my-10 w-full max-w-sm sm:my-12">
           <div className="mb-7 space-y-2">
-            <h1 className="font-display text-3xl font-medium leading-[1.25] tracking-tight text-[var(--ink-primary)]">
+            <h1 className="font-display text-3xl font-medium leading-[1.25] tracking-tight text-[var(--ink-primary)] sm:text-[34px]">
               {title}
             </h1>
             <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
@@ -65,51 +67,120 @@ export function AuthShell({
 
           {children}
 
-          <div className="mt-7 border-t border-[var(--border-hairline)] pt-5 text-center text-sm text-[var(--ink-secondary)]">
-            {footer}
-          </div>
+          {footer && (
+            <div className="mt-7 border-t border-[var(--border-hairline)] pt-5 text-center text-sm text-[var(--ink-secondary)]">
+              {footer}
+            </div>
+          )}
         </div>
 
-        <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-          GOOGLE &amp; EMAIL AUTH &middot; SPARK TIER
-        </p>
+        <div className="flex items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-4">
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-[var(--ink-muted)] transition-colors duration-150 hover:text-[var(--ink-primary)] sm:min-h-0"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} />
+            <span>Back to home</span>
+          </Link>
+        </div>
       </main>
 
-      {/* Right Architectural Dark Specimen Pane (Desktop) */}
-      <aside className="hidden flex-col justify-between bg-[#0B0F17] p-12 text-[#F8FAFC] lg:col-span-6 lg:flex">
-        <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-[#8E99AB]">
-          <span>EDITORIAL GALLERY</span>
-          <span>CINEMA LAB THRESHOLD</span>
+      {/* Right Desktop Architectural Carbon Panel */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0B111E] p-12 text-[#F8FAFC] lg:col-span-6 lg:flex">
+        {/* Living Inline Topographic Contour Background */}
+        <svg
+          viewBox="0 0 600 720"
+          fill="none"
+          aria-hidden="true"
+          className="topo-svg-drift pointer-events-none absolute -inset-4 h-[calc(100%+32px)] w-[calc(100%+32px)] opacity-[0.22]"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <path
+            pathLength={100}
+            d="M-40 130 C90 70, 210 190, 340 120 C470 50, 560 150, 650 96"
+            stroke="#60A5FA"
+            strokeWidth="1"
+            className="topo-contour-path"
+            style={{ animationDelay: "0ms" }}
+          />
+          <path
+            pathLength={100}
+            d="M-40 210 C100 146, 220 264, 348 196 C476 128, 564 220, 650 174"
+            stroke="#94A3B8"
+            strokeWidth="0.9"
+            className="topo-contour-path"
+            style={{ animationDelay: "120ms" }}
+          />
+          <path
+            pathLength={100}
+            d="M-40 296 C110 232, 232 346, 356 278 C480 210, 566 300, 650 256"
+            stroke="#60A5FA"
+            strokeWidth="0.9"
+            className="topo-contour-path"
+            style={{ animationDelay: "240ms" }}
+          />
+          <path
+            pathLength={100}
+            d="M-40 384 C118 320, 238 432, 362 366 C486 300, 570 386, 650 342"
+            stroke="#94A3B8"
+            strokeWidth="0.85"
+            className="topo-contour-path"
+            style={{ animationDelay: "360ms" }}
+          />
+          <path
+            pathLength={100}
+            d="M-40 472 C120 412, 244 522, 368 456 C492 390, 574 472, 650 432"
+            stroke="#60A5FA"
+            strokeWidth="0.85"
+            className="topo-contour-path"
+            style={{ animationDelay: "480ms" }}
+          />
+          <path
+            pathLength={100}
+            d="M-40 562 C126 504, 250 610, 374 548 C498 486, 578 562, 650 524"
+            stroke="#94A3B8"
+            strokeWidth="0.8"
+            className="topo-contour-path"
+            style={{ animationDelay: "600ms" }}
+          />
+          <circle
+            cx="300"
+            cy="350"
+            r="175"
+            stroke="#38BDF8"
+            strokeOpacity="0.28"
+            strokeWidth="0.85"
+            strokeDasharray="3 6"
+          />
+        </svg>
+
+        <div className="relative z-10 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.16em] text-[#8E99AB]">
+          <span>PANGEA ATLAS</span>
+          <span>STEM &amp; 3D LABS</span>
         </div>
 
-        <div className="max-w-lg space-y-6">
-          <BrandLogo variant="full" size="md" />
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#60A5FA]">
-            PANGEA ATLAS &middot; READING + SIMULATING
-          </p>
-          <blockquote className="font-display text-3xl font-normal leading-[1.3] tracking-tight text-[#F8FAFC]">
-            &ldquo;Equations explain what a system must obey. Manipulating the
-            system in real time teaches why.&rdquo;
-          </blockquote>
-          <div className="grid grid-cols-3 gap-4 border-t border-[#1E2636] pt-6 font-mono text-xs text-[#94A3B8]">
-            <div>
-              <p className="text-[10px] text-[#8E99AB]">TYPOGRAPHY</p>
-              <p className="mt-1 text-[#F8FAFC]">EN + বাংলা + KaTeX</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-[#8E99AB]">ISOLATION</p>
-              <p className="mt-1 text-[#F8FAFC]">Opaque Sandbox</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-[#8E99AB]">PROGRESS</p>
-              <p className="mt-1 text-[#F8FAFC]">Live Sync</p>
-            </div>
+        <div className="relative z-10 mx-auto flex max-w-md flex-col items-center text-center">
+          <div className="overflow-hidden rounded-2xl bg-[#0B111E] ring-1 ring-white/10">
+            <Image
+              src="/brand/pangea-atlas-logo.jpg"
+              alt="Pangea Atlas"
+              width={208}
+              height={208}
+              className="h-52 w-52 object-contain"
+            />
           </div>
+
+          <p className="mt-7 text-base leading-relaxed text-[#C2CAD6]">
+            Structured courses, bilingual lessons, and interactive 3D
+            simulations.
+          </p>
         </div>
 
-        <p className="font-mono text-[11px] text-[#8E99AB]">
-          PANGEA ATLAS &middot; INTERACTIVE EARTH &amp; SCIENCE LABS
-        </p>
+        <div className="relative z-10 border-t border-white/10 pt-5">
+          <p className="text-center font-mono text-[11px] uppercase tracking-[0.18em] text-[#94A3B8]">
+            COURSES &middot; 3D LABS &middot; PROGRESS
+          </p>
+        </div>
       </aside>
     </div>
   );

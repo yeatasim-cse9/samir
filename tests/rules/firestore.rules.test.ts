@@ -171,6 +171,16 @@ async function seedBaseFixtures(): Promise<void> {
       totalSimulationsOpened: 1,
       updatedAt: now,
     });
+
+    await db.collection("contactMessages").doc("msg-1").set({
+      name: "Student Visitor",
+      email: "visitor@example.com",
+      subject: "Topic request",
+      message: "Could you add an orbital mechanics simulation?",
+      status: "unread",
+      uid: null,
+      createdAt: now,
+    });
   });
 }
 
@@ -418,5 +428,54 @@ describe("Cloud Firestore Security Rules", () => {
     await assertSucceeds(
       db.collection("courses").doc("course-admin-new").delete(),
     );
+  });
+
+  it("restricts contactMessages to admin read/status-update/delete and denies all client creates", async () => {
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = testEnv.authenticatedContext("student_1").firestore();
+    const adminDb = testEnv
+      .authenticatedContext("admin_1", { admin: true })
+      .firestore();
+    const now = nowTimestamp();
+
+    const payload = {
+      name: "Test Sender",
+      email: "sender@example.com",
+      subject: "Hello",
+      message: "Please create a wave optics simulation.",
+      status: "unread",
+      uid: null,
+      createdAt: now,
+    };
+
+    await assertFails(anonDb.collection("contactMessages").doc("msg-1").get());
+    await assertFails(anonDb.collection("contactMessages").doc("msg-2").set(payload));
+    await assertFails(studentDb.collection("contactMessages").doc("msg-1").get());
+    await assertFails(
+      studentDb.collection("contactMessages").doc("msg-2").set(payload),
+    );
+    await assertFails(
+      studentDb
+        .collection("contactMessages")
+        .doc("msg-1")
+        .update({ status: "read" }),
+    );
+    await assertFails(studentDb.collection("contactMessages").doc("msg-1").delete());
+
+    await assertSucceeds(adminDb.collection("contactMessages").doc("msg-1").get());
+    await assertFails(adminDb.collection("contactMessages").doc("msg-2").set(payload));
+    await assertSucceeds(
+      adminDb
+        .collection("contactMessages")
+        .doc("msg-1")
+        .update({ status: "read" }),
+    );
+    await assertFails(
+      adminDb
+        .collection("contactMessages")
+        .doc("msg-1")
+        .update({ subject: "Tampered" }),
+    );
+    await assertSucceeds(adminDb.collection("contactMessages").doc("msg-1").delete());
   });
 });

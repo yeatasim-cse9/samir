@@ -2,11 +2,23 @@ import { cert, getApp, getApps, initializeApp, type App } from "firebase-admin/a
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 
+function normalizePrivateKey(raw: string): string {
+  let cleaned = raw.trim();
+  if (
+    cleaned.length >= 2 &&
+    ((cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+      (cleaned.startsWith("'") && cleaned.endsWith("'")))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+  return cleaned.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").trim();
+}
+
 function getAdminEnv() {
   const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID?.trim() ?? "";
   const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL?.trim() ?? "";
   const rawPrivateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY ?? "";
-  const privateKey = rawPrivateKey.replace(/\\n/g, "\n").trim();
+  const privateKey = normalizePrivateKey(rawPrivateKey);
 
   return { projectId, clientEmail, privateKey };
 }

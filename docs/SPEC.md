@@ -103,15 +103,11 @@ Protected strictly by Firebase Auth Custom Claim `admin: true` (redirecting non-
 - **Versioned Upload & Immutable Cache:** Server uploads via `StorageProvider` to `simulations/{courseId}/{topicId}/v{timestamp}.html` with `Cache-Control: public, max-age=31536000, immutable`.
 - **Orphan Cleanup:** When replacing a topic's simulation with a new version (or deleting a topic/course), previous/unused storage objects are cleaned up via `StorageProvider.delete()` to protect free-tier storage quotas.
 
-### 4.4 Student Analytics Dashboard (`/admin/analytics` or section under `/admin`)
+### 4.4 Student Analytics Dashboard (`/admin/students`) & Messages Inbox (`/admin/messages`)
 - **Total Students:** Fetched efficiently via Firestore `getCountFromServer()` (plus `analytics/global` reference).
 - **Active Today:** Count of students whose `lastLoginAt` falls within the current day window.
-- **Paginated Student Table:** Displays:
-  - `username`
-  - `email`
-  - `authProvider` (`"google"` | `"password"`)
-  - `loginCount`
-  - `lastLoginAt`
+- **Paginated Student Table:** Displays `username`, `email`, `authProvider` (`"google"` | `"password"`), `loginCount`, and `lastLoginAt`.
+- **Audience-to-Admin Messaging (`/api/contact` & `/admin/messages`):** Public visitors and students can submit contact inquiries from `/#contact` via `POST /api/contact` (protected by Zod validation, spam honeypot, and IP rate limiting). Admins view, filter (`all`/`unread`/`read`/`archived`), mark read/unread, archive, reply via email (`mailto:`), or delete messages at `/admin/messages` (`/api/admin/messages`).
 
 ---
 

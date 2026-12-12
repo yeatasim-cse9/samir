@@ -3,7 +3,10 @@ import {
   type DocumentData,
   type Firestore,
 } from "firebase-admin/firestore";
+import type { MessageStatus } from "@/lib/validation";
 import type {
+  MessagesPageData,
+  SerializedContactMessage,
   SerializedCourse,
   SerializedStudent,
   SerializedTopic,
@@ -138,6 +141,72 @@ export async function fetchStudentsPage(
     students,
     totalStudents: totalCountSnap.data().count,
     activeToday: activeTodaySnap.data().count,
+    nextCursor,
+    hasNextPage,
+  };
+}
+
+export function serializeContactMessage(
+  id: string,
+  data: DocumentData,
+): SerializedContactMessage {
+  const rawStatus = data.status;
+  const status: MessageStatus =
+    rawStatus === "read" || rawStatus === "archived" ? rawStatus : "unread";
+
+  return {
+    id,
+    name: typeof data.name === "string" ? data.name : "",
+    email: typeof data.email === "string" ? data.email : "",
+    subject: typeof data.subject === "string" ? data.subject : "",
+    message: typeof data.message === "string" ? data.message : "",
+    status,
+    uid: typeof data.uid === "string" ? data.uid : null,
+    createdAt: timestampToIso(data.createdAt),
+  };
+}
+
+const MESSAGES_PAGE_LIMIT = 20;
+
+export async function fetchMessagesPage(
+  db: Firestore,
+  statusFilter: MessageStatus | null = null,
+  cursor: string | null = null,
+): Promise<MessagesPageData> {
+  const messagesCol = db.collection("contactMessages");
+
+  let pageQuery = statusFilter
+    ? messagesCol
+        .where("status", "==", statusFilter)
+        .orderBy("createdAt", "desc")
+        .limit(MESSAGES_PAGE_LIMIT + 1)
+    : messagesCol.orderBy("createdAt", "desc").limit(MESSAGES_PAGE_LIMIT + 1);
+
+  if (cursor) {
+    const cursorSnap = await messagesCol.doc(cursor).get();
+    if (cursorSnap.exists) {
+      pageQuery = pageQuery.startAfter(cursorSnap);
+    }
+  }
+
+  const [unreadCountSnap, pageSnap] = await Promise.all([
+    messagesCol.where("status", "==", "unread").count().get(),
+    pageQuery.get(),
+  ]);
+
+  const docs = pageSnap.docs;
+  const hasNextPage = docs.length > MESSAGES_PAGE_LIMIT;
+  const visibleDocs = hasNextPage ? docs.slice(0, MESSAGES_PAGE_LIMIT) : docs;
+  const messages = visibleDocs.map((doc) =>
+    serializeContactMessage(doc.id, doc.data()),
+  );
+  const nextCursor = hasNextPage
+    ? (visibleDocs[visibleDocs.length - 1]?.id ?? null)
+    : null;
+
+  return {
+    messages,
+    unreadCount: unreadCountSnap.data().count,
     nextCursor,
     hasNextPage,
   };

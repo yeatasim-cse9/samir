@@ -1,4 +1,4 @@
-import type { AuthProviderType, UserRole } from "@/lib/validation";
+import type { AuthProviderType, MessageStatus, UserRole } from "@/lib/validation";
 
 export interface SerializedCourse {
   id: string;
@@ -51,6 +51,24 @@ export interface StudentsPageData {
   students: SerializedStudent[];
   totalStudents: number;
   activeToday: number;
+  nextCursor: string | null;
+  hasNextPage: boolean;
+}
+
+export interface SerializedContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: MessageStatus;
+  uid: string | null;
+  createdAt: string | null;
+}
+
+export interface MessagesPageData {
+  messages: SerializedContactMessage[];
+  unreadCount: number;
   nextCursor: string | null;
   hasNextPage: boolean;
 }

@@ -147,3 +147,14 @@
 - **Consequences:**
   - Interactive `.html` simulations render with `text/html; charset=utf-8` on 100% card-free Supabase Storage without sacrificing origin isolation.
   - Draft simulations stay strictly inaccessible to unauthenticated users and non-admin students.
+
+---
+
+## ADR-013: Server-Mediated Contact Messaging & Anti-Spam Gate
+- **Date:** 2026-12-13
+- **Status:** Accepted (Locked)
+- **Context:** The public landing page includes an Audience-to-Admin messaging form (`/#contact`). Allowing direct unauthenticated Firestore writes to `contactMessages` would expose Spark write quotas to automated spam abuse.
+- **Decision:** Deny all client-side `create` operations on `contactMessages/{messageId}` in `firebase/firestore.rules`, and route submissions strictly through `POST /api/contact` (Admin SDK write with Zod validation, hidden honeypot check, and per-IP rate limiting of 5 requests per 15 minutes). Admin read/triage/delete access executes via `/api/admin/messages` and custom-claim-protected Security Rules.
+- **Consequences:**
+  - Spark write quotas remain protected from unauthenticated abuse.
+  - Admins manage incoming messages cleanly at `/admin/messages`.

@@ -13,11 +13,17 @@ export interface SyncSessionResult {
  */
 export async function syncServerSession(user: User): Promise<SyncSessionResult> {
   const idToken = await user.getIdToken(true);
-  const response = await fetch("/api/auth/session", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken }),
-  });
+
+  let response: Response;
+  try {
+    response = await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken }),
+    });
+  } catch {
+    throw new Error("Unable to reach the server. Please try again.");
+  }
 
   const payload = (await response.json().catch(() => ({}))) as Partial<SyncSessionResult> & {
     error?: string;
@@ -41,7 +47,7 @@ export function getPostAuthRedirectPath(result: SyncSessionResult): string {
 }
 
 /**
- * Maps common Firebase Auth client error codes to user-friendly messages.
+ * Maps common Firebase Auth client error codes and network errors to user-friendly messages.
  */
 export function formatFirebaseAuthError(error: unknown): string {
   if (typeof error === "object" && error !== null && "code" in error) {
@@ -57,6 +63,8 @@ export function formatFirebaseAuthError(error: unknown): string {
         return "Password is too weak. Use at least 8 characters.";
       case "auth/popup-closed-by-user":
         return "Google sign-in popup was closed before completing.";
+      case "auth/network-request-failed":
+        return "Unable to reach authentication servers. Check your connection and try again.";
       case "auth/too-many-requests":
         return "Too many attempts. Please wait a moment and try again.";
       default:
@@ -64,5 +72,16 @@ export function formatFirebaseAuthError(error: unknown): string {
     }
   }
 
-  return error instanceof Error ? error.message : "Authentication failed. Please try again.";
+  if (error instanceof TypeError) {
+    return "Unable to reach the server. Please try again.";
+  }
+
+  if (error instanceof Error) {
+    if (/failed to fetch|load failed|networkerror|connection refused/i.test(error.message)) {
+      return "Unable to reach the server. Please try again.";
+    }
+    return error.message;
+  }
+
+  return "Authentication failed. Please try again.";
 }

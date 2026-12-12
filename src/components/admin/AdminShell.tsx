@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   BookOpen,
   LayoutDashboard,
+  Mail,
   Menu,
   Users,
   X,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/courses", label: "Courses", icon: BookOpen, exact: false },
   { href: "/admin/students", label: "Students", icon: Users, exact: false },
+  { href: "/admin/messages", label: "Messages", icon: Mail, exact: false },
 ] as const;
 
 export function AdminShell({ adminIdentity, children }: AdminShellProps) {

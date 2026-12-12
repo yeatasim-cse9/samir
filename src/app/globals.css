@@ -22,6 +22,8 @@
   --cinema-border: #1E2636;
   --skeleton-base: #ECEAE2;
   --skeleton-shine: #F6F5F0;
+  --spotlight-border: rgba(29, 78, 216, 0.28);
+  --spotlight-fill: rgba(29, 78, 216, 0.035);
 }
 
 html.dark {
@@ -44,6 +46,8 @@ html.dark {
   --cinema-border: #1E2636;
   --skeleton-base: #1A212E;
   --skeleton-shine: #242E40;
+  --spotlight-border: rgba(96, 165, 250, 0.35);
+  --spotlight-fill: rgba(96, 165, 250, 0.055);
 }
 
 @theme inline {
@@ -133,5 +137,238 @@ body {
   .skeleton-shimmer-cinema {
     animation: none;
     background-image: none;
+  }
+}
+
+/* ==========================================================================
+   Pangea Atlas Tactile Editorial Motion System (GPU-composited only)
+   ========================================================================== */
+
+@keyframes hero-mask-rise {
+  from {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.hero-mask-line {
+  display: inline-block;
+  animation: hero-mask-rise 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.hero-mask-delay-1 {
+  animation-delay: 90ms;
+}
+
+.hero-mask-delay-2 {
+  animation-delay: 180ms;
+}
+
+@keyframes topo-draw {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes topo-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-10px, 4px, 0);
+  }
+}
+
+.topo-svg-drift {
+  animation: topo-drift 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.topo-contour-path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: topo-draw 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ticker-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 5%,
+    #000 95%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 5%,
+    #000 95%,
+    transparent
+  );
+}
+
+.ticker-track {
+  animation: ticker-scroll 42s linear infinite;
+  will-change: transform;
+}
+
+.ticker-shell:hover .ticker-track,
+.ticker-shell:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes panel-crossfade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.panel-crossfade {
+  animation: panel-crossfade 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes auth-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.auth-enter {
+  animation: auth-enter 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Architectural scroll reveal & hairline sweep */
+[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+
+[data-reveal="visible"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 600ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-reveal-line="hidden"] {
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+[data-reveal-line="visible"] {
+  transform-origin: left center;
+  transform: scaleX(1);
+  transition: transform 720ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Linear-style tactile 1px border & surface spotlight */
+.spotlight-card {
+  position: relative;
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spotlight-border),
+    transparent 65%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spotlight-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spotlight-fill),
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) {
+  .spotlight-card:hover::before,
+  .spotlight-card:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-mask-line,
+  .topo-svg-drift,
+  .topo-contour-path,
+  .panel-crossfade,
+  .auth-enter {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .ticker-track {
+    animation-duration: 68s;
+  }
+
+  .topo-contour-path {
+    stroke-dashoffset: 0 !important;
+  }
+
+  [data-reveal="hidden"],
+  [data-reveal="visible"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  [data-reveal-line="hidden"],
+  [data-reveal-line="visible"] {
+    transform: scaleX(1) !important;
+    transition: none !important;
   }
 }

@@ -13,6 +13,12 @@ const FULL_SIZE_CLASSES = {
   lg: "h-32 w-32 rounded-2xl",
 } as const;
 
+const FULL_SIZE_PX = {
+  sm: 64,
+  md: 96,
+  lg: 128,
+} as const;
+
 export function BrandLogo({
   variant = "mark",
   subtitle,
@@ -20,6 +26,7 @@ export function BrandLogo({
   className = "",
 }: BrandLogoProps) {
   if (variant === "full") {
+    const px = FULL_SIZE_PX[size];
     return (
       <div
         className={`relative shrink-0 overflow-hidden bg-[#0B111E] ring-1 ring-white/10 ${FULL_SIZE_CLASSES[size]} ${className}`}
@@ -27,10 +34,9 @@ export function BrandLogo({
         <Image
           src="/brand/pangea-atlas-logo.jpg"
           alt="Pangea Atlas"
-          fill
-          sizes="160px"
-          className="object-contain"
-          priority
+          width={px}
+          height={px}
+          className="h-full w-full object-contain"
         />
       </div>
     );
@@ -42,10 +48,9 @@ export function BrandLogo({
         <Image
           src="/brand/pangea-atlas-icon.jpg"
           alt="Pangea Atlas mark"
-          fill
-          sizes="32px"
-          className="object-cover"
-          priority
+          width={32}
+          height={32}
+          className="h-full w-full object-cover"
         />
       </span>
 

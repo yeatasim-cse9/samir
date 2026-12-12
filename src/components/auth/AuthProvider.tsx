@@ -63,12 +63,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (configured) {
-      const { auth } = getFirebaseAuth();
-      await firebaseSignOut(auth);
+      try {
+        const { auth } = getFirebaseAuth();
+        await firebaseSignOut(auth);
+      } catch {
+        // Ignore Firebase sign-out errors and clear server/local state
+      }
     }
-    await fetch("/api/auth/session", { method: "DELETE" });
-    setUser(null);
-    setIsAdmin(false);
+    try {
+      await fetch("/api/auth/session", { method: "DELETE" });
+    } catch {
+      // Ignore unreachable server during sign-out
+    } finally {
+      setUser(null);
+      setIsAdmin(false);
+    }
   }, [configured]);
 
   const value = useMemo<AuthContextValue>(
