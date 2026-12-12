@@ -27,6 +27,12 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["localhost", "127.0.0.1", "192.168.1.134"],
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: [
+    "firebase-admin",
+    "@google-cloud/firestore",
+    "google-gax",
+    "@grpc/grpc-js",
+  ],
   images: {
     remotePatterns: [
       {

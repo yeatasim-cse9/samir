@@ -96,7 +96,11 @@ export async function POST(request: Request) {
     });
 
     return response;
-  } catch {
+  } catch (error) {
+    console.error(
+      "[api/auth/session] failed:",
+      error instanceof Error ? error.message : String(error),
+    );
     return NextResponse.json(
       { error: "Invalid or expired Firebase ID token." },
       { status: 401 },
