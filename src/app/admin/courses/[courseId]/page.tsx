@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
+import { requireAdminPageSession } from "@/lib/auth/session";
 import { serializeCourse, serializeTopic } from "@/lib/db/admin-serializers";
 import { assertSafeStorageSegment } from "@/lib/storage";
 import { CourseTopicsManager } from "@/components/admin/CourseTopicsManager";
@@ -12,6 +13,7 @@ async function CourseDetailContent({
 }: {
   paramsPromise: Promise<{ courseId: string }>;
 }) {
+  await requireAdminPageSession();
   await connection();
   const { courseId } = await paramsPromise;
   let safeId: string;

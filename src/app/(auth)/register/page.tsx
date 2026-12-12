@@ -10,7 +10,7 @@ import {
   updateProfile,
 } from "firebase/auth";
 import {
-  getFirebaseClient,
+  getFirebaseAuth,
   isFirebaseClientConfigured,
 } from "@/lib/firebase/client";
 import {
@@ -53,7 +53,7 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const { auth } = getFirebaseClient();
+      const { auth } = getFirebaseAuth();
       const credential = await createUserWithEmailAndPassword(
         auth,
         parsed.data.email,
@@ -86,7 +86,7 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const { auth, googleProvider } = getFirebaseClient();
+      const { auth, googleProvider } = getFirebaseAuth();
       const credential = await signInWithPopup(auth, googleProvider);
       const session = await syncServerSession(credential.user);
       router.replace(getPostAuthRedirectPath(session));

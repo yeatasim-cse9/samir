@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
@@ -19,37 +19,53 @@ export function isFirebaseClientConfigured(): boolean {
   );
 }
 
-interface FirebaseClientBundle {
+interface FirebaseAuthBundle {
   app: FirebaseApp;
   auth: Auth;
-  db: Firestore;
   googleProvider: GoogleAuthProvider;
 }
 
-let cachedBundle: FirebaseClientBundle | null = null;
+let cachedAuthBundle: FirebaseAuthBundle | null = null;
+let cachedDb: Firestore | null = null;
 
-/**
- * Lazily initializes and returns the Firebase client SDK singletons.
- * Guarded so static builds without `.env` values never crash at import time.
- * Note: Firebase Cloud Storage is permanently excluded (ADR-003).
- */
-export function getFirebaseClient(): FirebaseClientBundle {
-  if (cachedBundle) {
-    return cachedBundle;
-  }
-
+function getOrInitApp(): FirebaseApp {
   if (!isFirebaseClientConfigured()) {
     throw new Error(
       "Firebase client environment variables are missing. Check NEXT_PUBLIC_FIREBASE_* in your .env.local file.",
     );
   }
+  return getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+}
 
-  const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+/**
+ * Lazily initializes and returns ONLY Firebase App + Auth singletons.
+ * Separated from Firestore so auth pages never bundle `@firebase/firestore` (~267 KiB+).
+ * Note: Firebase Cloud Storage is permanently excluded (ADR-003).
+ */
+export function getFirebaseAuth(): FirebaseAuthBundle {
+  if (cachedAuthBundle) {
+    return cachedAuthBundle;
+  }
+
+  const app = getOrInitApp();
   const auth = getAuth(app);
-  const db = getFirestore(app);
   const googleProvider = new GoogleAuthProvider();
   googleProvider.setCustomParameters({ prompt: "select_account" });
 
-  cachedBundle = { app, auth, db, googleProvider };
-  return cachedBundle;
+  cachedAuthBundle = { app, auth, googleProvider };
+  return cachedAuthBundle;
+}
+
+/**
+ * Lazily imports and initializes Firestore only if a client component explicitly needs it.
+ */
+export async function getFirebaseDb(): Promise<Firestore> {
+  if (cachedDb) {
+    return cachedDb;
+  }
+
+  const app = getOrInitApp();
+  const { getFirestore } = await import("firebase/firestore");
+  cachedDb = getFirestore(app);
+  return cachedDb;
 }

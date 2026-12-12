@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LayoutGrid } from "lucide-react";
 import { getServerSession, getUserProfileByUid } from "@/lib/auth/session";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BrandLogo, buttonClasses, PageSkeleton, ThemeToggle } from "@/components/ui";
 
@@ -20,7 +21,8 @@ async function StudentLayoutGate({ children }: { children: ReactNode }) {
   const initial = (profile.username[0] ?? "S").toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+    <AuthProvider>
+      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <header className="sticky top-0 z-30 h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 backdrop-blur-xs">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-6">
@@ -70,6 +72,7 @@ async function StudentLayoutGate({ children }: { children: ReactNode }) {
         {children}
       </main>
     </div>
+    </AuthProvider>
   );
 }
 

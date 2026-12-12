@@ -6,7 +6,6 @@ import {
   Newsreader,
   Plus_Jakarta_Sans,
 } from "next/font/google";
-import { AuthProvider } from "@/components/auth/AuthProvider";
 import { TopRouteLoader } from "@/components/ui";
 import "./globals.css";
 
@@ -37,13 +36,25 @@ const jetbrainsMono = JetBrains_Mono({
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
 
+const APP_URL =
+  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
+  "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(APP_URL),
   title: {
     template: "%s | Pangea Atlas",
     default: "Pangea Atlas — Interactive Earth & Science Labs",
   },
   description:
     "Pangea Atlas — Editorial Earth & STEM readings with KaTeX typography and isolated interactive HTML5 & Three.js laboratories.",
+  openGraph: {
+    title: "Pangea Atlas — Interactive Earth & Science Labs",
+    description:
+      "Editorial Earth & STEM readings with KaTeX typography and isolated interactive HTML5 & Three.js laboratories.",
+    siteName: "Pangea Atlas",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -60,7 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <TopRouteLoader />
         </Suspense>
-        <AuthProvider>{children}</AuthProvider>
+        {children}
       </body>
     </html>
   );

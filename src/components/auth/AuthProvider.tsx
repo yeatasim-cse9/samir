@@ -15,7 +15,7 @@ import {
   type User,
 } from "firebase/auth";
 import {
-  getFirebaseClient,
+  getFirebaseAuth,
   isFirebaseClientConfigured,
 } from "@/lib/firebase/client";
 
@@ -39,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const { auth } = getFirebaseClient();
+    const { auth } = getFirebaseAuth();
     const unsubscribe = onIdTokenChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (!nextUser) {
@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (configured) {
-      const { auth } = getFirebaseClient();
+      const { auth } = getFirebaseAuth();
       await firebaseSignOut(auth);
     }
     await fetch("/api/auth/session", { method: "DELETE" });

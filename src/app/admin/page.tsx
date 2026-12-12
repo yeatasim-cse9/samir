@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { ArrowRight } from "lucide-react";
 import { Timestamp } from "firebase-admin/firestore";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
+import { requireAdminPageSession } from "@/lib/auth/session";
 import { AdminOverviewSkeleton, buttonClasses } from "@/components/ui";
 
 interface OverviewMetrics {
@@ -62,6 +63,7 @@ async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
 }
 
 async function AdminOverviewContent() {
+  await requireAdminPageSession();
   await connection();
   const metrics = await fetchOverviewMetrics();
 

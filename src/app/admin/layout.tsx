@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/auth/session";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PageSkeleton } from "@/components/ui";
 
@@ -14,9 +15,11 @@ async function AdminLayoutGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AdminShell adminIdentity={session.email ?? session.uid}>
-      {children}
-    </AdminShell>
+    <AuthProvider>
+      <AdminShell adminIdentity={session.email ?? session.uid}>
+        {children}
+      </AdminShell>
+    </AuthProvider>
   );
 }
 

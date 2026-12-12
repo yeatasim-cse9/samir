@@ -1,4 +1,6 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import {
@@ -43,44 +45,49 @@ function toSessionUser(decoded: DecodedIdToken): SessionUser {
  * Reads and verifies the HttpOnly `__session` cookie on the server.
  * Returns null if unauthenticated, invalid, revoked, or Firebase Admin is unconfigured.
  */
-export async function getServerSession(): Promise<SessionUser | null> {
-  if (!isFirebaseAdminConfigured()) {
-    return null;
-  }
+export const getServerSession = cache(
+  async (): Promise<SessionUser | null> => {
+    if (!isFirebaseAdminConfigured()) {
+      return null;
+    }
 
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!sessionCookie) {
-    return null;
-  }
+    const cookieStore = await cookies();
+    const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!sessionCookie) {
+      return null;
+    }
 
-  try {
-    await connection();
-    const decoded = await getAdminAuth().verifySessionCookie(sessionCookie, true);
-    return toSessionUser(decoded);
-  } catch {
-    return null;
-  }
-}
+    try {
+      await connection();
+      const decoded = await getAdminAuth().verifySessionCookie(
+        sessionCookie,
+        true,
+      );
+      return toSessionUser(decoded);
+    } catch {
+      return null;
+    }
+  },
+);
 
 /**
  * Fetches and Zod-validates `users/{uid}` from Firestore via Admin SDK.
  */
-export async function getUserProfileByUid(
-  uid: string,
-): Promise<UserProfile | null> {
-  if (!isFirebaseAdminConfigured()) {
-    return null;
-  }
+export const getUserProfileByUid = cache(
+  async (uid: string): Promise<UserProfile | null> => {
+    if (!isFirebaseAdminConfigured()) {
+      return null;
+    }
 
-  const snap = await getAdminDb().collection("users").doc(uid).get();
-  if (!snap.exists) {
-    return null;
-  }
+    const snap = await getAdminDb().collection("users").doc(uid).get();
+    if (!snap.exists) {
+      return null;
+    }
 
-  const parsed = userProfileSchema.safeParse(snap.data());
-  return parsed.success ? parsed.data : null;
-}
+    const parsed = userProfileSchema.safeParse(snap.data());
+    return parsed.success ? parsed.data : null;
+  },
+);
 
 export type AdminApiAuthResult =
   | { ok: true; session: SessionUser }
@@ -116,6 +123,17 @@ export async function requireAdminApiContext(): Promise<
     };
   }
   return { ok: true, session: auth.session, db: getAdminDb() };
+}
+
+export async function requireAdminPageSession(): Promise<SessionUser> {
+  const session = await getServerSession();
+  if (!session) {
+    redirect("/login");
+  }
+  if (!session.isAdmin) {
+    redirect("/dashboard");
+  }
+  return session;
 }
 
 export async function requireStudentApiContext(): Promise<
